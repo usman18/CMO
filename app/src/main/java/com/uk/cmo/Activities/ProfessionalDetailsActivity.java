@@ -3,11 +3,12 @@ package com.uk.cmo.Activities;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.Handler;
-import android.support.annotation.NonNull;
-import android.support.design.widget.FloatingActionButton;
-import android.support.design.widget.Snackbar;
-import android.support.v7.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import androidx.appcompat.app.AppCompatActivity;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -205,11 +206,16 @@ public class ProfessionalDetailsActivity extends AppCompatActivity implements Co
                               profile_Reference.putFile(profile_uri).addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
                                   @Override
                                   public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                                      taskSnapshot.getStorage().getDownloadUrl().addOnSuccessListener(new OnSuccessListener<Uri>() {
+                                          @Override
+                                          public void onSuccess(Uri downloadUrl) {
 
-                                      download_uri = taskSnapshot.getDownloadUrl();
-                                      progressBar.setVisibility(View.INVISIBLE);
-                                      saveDataToDb();
+                                              download_uri = downloadUrl;
+                                              progressBar.setVisibility(View.INVISIBLE);
+                                              saveDataToDb();
 
+                                          }
+                                      });
                                   }
                               }).addOnFailureListener(new OnFailureListener() {
                                   @Override
@@ -303,7 +309,7 @@ public class ProfessionalDetailsActivity extends AppCompatActivity implements Co
         Snackbar.make(findViewById(R.id.relative_details2_layout),"ProfileActivity Submitted ! ",
                 Snackbar.LENGTH_SHORT).show();
 
-        new Handler().postDelayed(new Runnable() {
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
 
@@ -393,16 +399,14 @@ public class ProfessionalDetailsActivity extends AppCompatActivity implements Co
     @Override
     public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
         if(b){
-            switch (compoundButton.getId()){
-                case R.id.working_btn:
-                    working_linear_layout.setVisibility(View.VISIBLE);
-                    studying_linear_layout.setVisibility(View.INVISIBLE);
-                    message_textview.setVisibility(View.INVISIBLE);
-                    break;
-                case R.id.studying_btn:
-                    studying_linear_layout.setVisibility(View.VISIBLE);
-                    working_linear_layout.setVisibility(View.INVISIBLE);
-                    message_textview.setVisibility(View.INVISIBLE);
+            if (compoundButton.getId() == R.id.working_btn) {
+                working_linear_layout.setVisibility(View.VISIBLE);
+                studying_linear_layout.setVisibility(View.INVISIBLE);
+                message_textview.setVisibility(View.INVISIBLE);
+            } else if (compoundButton.getId() == R.id.studying_btn) {
+                studying_linear_layout.setVisibility(View.VISIBLE);
+                working_linear_layout.setVisibility(View.INVISIBLE);
+                message_textview.setVisibility(View.INVISIBLE);
             }
 
         }

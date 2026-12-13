@@ -5,11 +5,11 @@ import android.app.ProgressDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.design.widget.Snackbar;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AlertDialog;
-import android.support.v7.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import com.google.android.material.snackbar.Snackbar;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,8 +35,11 @@ import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.storage.UploadTask;
-import com.theartofdev.edmodo.cropper.CropImage;
-import com.theartofdev.edmodo.cropper.CropImageView;
+import com.canhub.cropper.CropImage;
+import com.canhub.cropper.CropImageContract;
+import com.canhub.cropper.CropImageContractOptions;
+import com.canhub.cropper.CropImageOptions;
+import com.canhub.cropper.CropImageView;
 import com.uk.cmo.Model.Person;
 import com.uk.cmo.Model.StudyingPerson;
 import com.uk.cmo.Model.WorkingPerson;
@@ -44,6 +47,8 @@ import com.uk.cmo.R;
 import com.uk.cmo.Utility.Constants;
 
 public class MyProfileActivity extends AppCompatActivity implements View.OnClickListener {
+
+    private static final int CROP_IMAGE_REQUEST_CODE = 203;
 
     //TVs for Personal Details
     private TextView tv_mail;
@@ -165,20 +170,13 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
     @Override
     public void onClick(View v) {
-        switch (v.getId()){
-
-            case R.id.edit_personal_details:
-                updatePersonalWidgets(personal_edit = !personal_edit);
-                break;
-
-            case R.id.edit_professional_details:
-                updateProfessionalWidgets(professional_edit = !professional_edit);
-                break;
-
-            case R.id.camera_layout:
+        if (v.getId() == R.id.edit_personal_details) {
+            updatePersonalWidgets(personal_edit = !personal_edit);
+        } else if (v.getId() == R.id.edit_professional_details) {
+            updateProfessionalWidgets(professional_edit = !professional_edit);
+        } else if (v.getId() == R.id.camera_layout) {
                // selectImage();
-                showAlertDialog();
-
+            showAlertDialog();
         }
     }
 
@@ -223,10 +221,13 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
     private void selectImage() {
 
-        CropImage.activity()
-                .setAspectRatio(1,1)
-                .setGuidelines(CropImageView.Guidelines.ON)
-                .start(MyProfileActivity.this);
+        CropImageOptions cropOptions = new CropImageOptions();
+        cropOptions.fixAspectRatio = true;
+        cropOptions.aspectRatioX = 1;
+        cropOptions.aspectRatioY = 1;
+        cropOptions.guidelines = CropImageView.Guidelines.ON;
+        startActivityForResult(new CropImageContract().createIntent(MyProfileActivity.this,
+                new CropImageContractOptions(null, cropOptions)), CROP_IMAGE_REQUEST_CODE);
 
     }
 
@@ -278,11 +279,11 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == CropImage.CROP_IMAGE_ACTIVITY_REQUEST_CODE ) {
-            CropImage.ActivityResult result = CropImage.getActivityResult(data);
+        if (requestCode == CROP_IMAGE_REQUEST_CODE ) {
+            CropImageView.CropResult result = new CropImageContract().parseResult(resultCode, data);
             if (resultCode == RESULT_OK) {
 
-                Uri resultUri = result.getUri();
+                Uri resultUri = result.getUriContent();
                 img_profile_image.setImageURI(resultUri);
                 updateStorage(resultUri);
 
@@ -350,11 +351,16 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
                 .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
                     @Override
                     public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                        taskSnapshot.getStorage().getDownloadUrl().addOnSuccessListener(new OnSuccessListener<Uri>() {
+                            @Override
+                            public void onSuccess(Uri downloadUrl) {
 
-                        person.setProfile_pic(taskSnapshot.getDownloadUrl().toString());
-                        updateDb("Profile Pic updated");
-                        img_profile_image.setImageURI(profilePic);
-                        dialog.dismiss();
+                                person.setProfile_pic(downloadUrl.toString());
+                                updateDb("Profile Pic updated");
+                                img_profile_image.setImageURI(profilePic);
+                                dialog.dismiss();
+                            }
+                        });
                     }
                 })
                 .addOnFailureListener(new OnFailureListener() {

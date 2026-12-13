@@ -4,9 +4,10 @@ import android.animation.LayoutTransition;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.Handler;
-import android.support.annotation.NonNull;
-import android.support.v7.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -70,7 +71,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                     .enableTransitionType(LayoutTransition.CHANGING);
 
 
-        new Handler().postDelayed(new Runnable() {
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
                 auth=FirebaseAuth.getInstance();
@@ -97,26 +98,21 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     @Override
     public void onClick(View view) {
-        switch (view.getId()){
+        if (view.getId() == R.id.signin_button) {
+            //login method
+            String email_id_text=email_id.getText().toString().trim();
+            String pwd_text=password.getText().toString().trim();
 
-            case R.id.signin_button:
-                //login method
-                String email_id_text=email_id.getText().toString().trim();
-                String pwd_text=password.getText().toString().trim();
-
-                if(!TextUtils.isEmpty(email_id_text) && !TextUtils.isEmpty(pwd_text))
-                    loginUser(email_id_text,pwd_text);
-                else
-                    Toast.makeText(getApplicationContext(),"Please fill in both the fields !",Toast.LENGTH_LONG).show();
-                break;
-            case R.id.tv_signup:
+            if(!TextUtils.isEmpty(email_id_text) && !TextUtils.isEmpty(pwd_text))
+                loginUser(email_id_text,pwd_text);
+            else
+                Toast.makeText(getApplicationContext(),"Please fill in both the fields !",Toast.LENGTH_LONG).show();
+        } else if (view.getId() == R.id.tv_signup) {
 
 
-                //intent to create account
-                Intent intent=new Intent(MainActivity.this,SignUpActivity.class);
-                startActivity(intent);
-                break;
-
+            //intent to create account
+            Intent intent=new Intent(MainActivity.this,SignUpActivity.class);
+            startActivity(intent);
         }
     }
 

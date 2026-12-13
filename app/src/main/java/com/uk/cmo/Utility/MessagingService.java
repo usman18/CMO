@@ -8,10 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
-import android.support.v4.app.NotificationCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.annotation.NonNull;
 import android.util.Log;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.messaging.RemoteMessage;
 import com.uk.cmo.Activities.MainActivity;
 import com.uk.cmo.Activities.MainScreenActivity;
@@ -24,6 +29,21 @@ import com.uk.cmo.R;
 public class MessagingService extends FirebaseMessagingService {
 
     private static final String TAG = "MessagingService";
+
+    @Override
+    public void onNewToken(@NonNull String token) {
+        super.onNewToken(token);
+
+        Log.d(TAG,token);
+
+        DatabaseReference reference= FirebaseDatabase.getInstance().getReference();
+
+        FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user!=null) {
+            reference.child(Constants.USERS).child(user.getUid()).child(Constants.USERS_TOKEN).setValue(token);
+        }
+    }
 
 
     @Override
@@ -56,7 +76,7 @@ public class MessagingService extends FirebaseMessagingService {
 
     private void buildNotification(String title,String body){
 
-        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,new Intent(this, MainScreenActivity.class),0);
+        PendingIntent pendingIntent=PendingIntent.getActivity(this,0,new Intent(this, MainScreenActivity.class),PendingIntent.FLAG_IMMUTABLE);
 
 
         NotificationCompat.Builder builder=new NotificationCompat.Builder(this);
@@ -77,7 +97,7 @@ public class MessagingService extends FirebaseMessagingService {
         Intent intent = new Intent(this, MainActivity.class);
 //        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent,
-                PendingIntent.FLAG_ONE_SHOT);
+                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
 
         String CHANNEL_ID = "my_channel_01";
 
@@ -145,7 +165,7 @@ public class MessagingService extends FirebaseMessagingService {
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID);
 
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent,
-                PendingIntent.FLAG_ONE_SHOT);
+                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
 
 
         notificationBuilder.setAutoCancel(true)

@@ -2,11 +2,12 @@ package com.uk.cmo.Activities;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.design.widget.FloatingActionButton;
-import android.support.design.widget.TabLayout;
-import android.support.v4.view.ViewPager;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.app.AppCompatDelegate;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.android.material.tabs.TabLayout;
+import androidx.viewpager.widget.ViewPager;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -21,7 +22,6 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.google.firebase.iid.FirebaseInstanceId;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.uk.cmo.Adapters.ViewPagerAdapter;
 import com.uk.cmo.Model.CreatedUser;
@@ -33,7 +33,7 @@ public class MainScreenActivity extends AppCompatActivity {
     private DatabaseReference check_ref;
     private TabLayout tabLayout;
     private ViewPager viewPager;
-    private android.support.v7.widget.Toolbar toolbar;
+    private androidx.appcompat.widget.Toolbar toolbar;
     private FloatingActionButton add_post;
     private ViewPagerAdapter viewPagerAdapter;
     private TextView msg;
@@ -111,26 +111,25 @@ public class MainScreenActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()){
-
-            case R.id.profile:
-                startActivity(new Intent(MainScreenActivity.this,MyProfileActivity.class));
-                break;
-
-            case R.id.sign_out:
-                FirebaseMessaging.getInstance().unsubscribeFromTopic(Constants.POSTS);
-                firebaseAuth.signOut();
-                startActivity(new Intent(MainScreenActivity.this, MainActivity.class));
-                finish();
-
+        if (item.getItemId() == R.id.profile) {
+            startActivity(new Intent(MainScreenActivity.this,MyProfileActivity.class));
+        } else if (item.getItemId() == R.id.sign_out) {
+            FirebaseMessaging.getInstance().unsubscribeFromTopic(Constants.POSTS);
+            firebaseAuth.signOut();
+            startActivity(new Intent(MainScreenActivity.this, MainActivity.class));
+            finish();
         }
 
         return super.onOptionsItemSelected(item);
     }
     private void initializeToken() {
 
-        String token= FirebaseInstanceId.getInstance().getToken();
-        saveRegistrationTokenToDb(token);
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(new OnSuccessListener<String>() {
+            @Override
+            public void onSuccess(String token) {
+                saveRegistrationTokenToDb(token);
+            }
+        });
 
     }
 

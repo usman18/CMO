@@ -5,9 +5,10 @@ import android.app.ProgressDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.Handler;
-import android.support.annotation.NonNull;
-import android.support.v7.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -25,13 +26,18 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.UploadTask;
-import com.theartofdev.edmodo.cropper.CropImage;
-import com.theartofdev.edmodo.cropper.CropImageView;
+import com.canhub.cropper.CropImage;
+import com.canhub.cropper.CropImageContract;
+import com.canhub.cropper.CropImageContractOptions;
+import com.canhub.cropper.CropImageOptions;
+import com.canhub.cropper.CropImageView;
 import com.uk.cmo.Model.PostEntity;
 import com.uk.cmo.R;
 import com.uk.cmo.Utility.Constants;
 
 public class AddPostActivity extends AppCompatActivity {
+
+    private static final int CROP_IMAGE_REQUEST_CODE = 203;
     private DatabaseReference mDatabaseReference;
     private FirebaseAuth mFirebaseAuth;
     private ImageView mPostImage;
@@ -64,9 +70,13 @@ public class AddPostActivity extends AppCompatActivity {
 
             @Override
             public void onClick(View view) {
-                CropImage.activity().setGuidelines(CropImageView.Guidelines.ON)
-                        .setAspectRatio(1,1)
-                        .start(AddPostActivity.this);
+                CropImageOptions cropOptions = new CropImageOptions();
+                cropOptions.guidelines = CropImageView.Guidelines.ON;
+                cropOptions.fixAspectRatio = true;
+                cropOptions.aspectRatioX = 1;
+                cropOptions.aspectRatioY = 1;
+                startActivityForResult(new CropImageContract().createIntent(AddPostActivity.this,
+                        new CropImageContractOptions(null, cropOptions)), CROP_IMAGE_REQUEST_CODE);
             }
         });
 
@@ -89,7 +99,7 @@ public class AddPostActivity extends AppCompatActivity {
 
                     Toast.makeText(getApplicationContext(),"Posted Successfully!",Toast.LENGTH_SHORT).show();
 
-                    new Handler().postDelayed(new Runnable() {
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                         @Override
                         public void run() {
                             Intent result=new Intent();
@@ -150,12 +160,12 @@ public class AddPostActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == CropImage.CROP_IMAGE_ACTIVITY_REQUEST_CODE) {
-            CropImage.ActivityResult result = CropImage.getActivityResult(data);
+        if (requestCode == CROP_IMAGE_REQUEST_CODE) {
+            CropImageView.CropResult result = new CropImageContract().parseResult(resultCode, data);
 
             if (resultCode == RESULT_OK) {
 
-                image_uri = result.getUri();
+                image_uri = result.getUriContent();
                 mPostImage.setImageURI(image_uri);
 
             } else if (resultCode == CropImage.CROP_IMAGE_ACTIVITY_RESULT_ERROR_CODE) {
@@ -237,56 +247,61 @@ public class AddPostActivity extends AppCompatActivity {
                         .addOnSuccessListener(new OnSuccessListener<UploadTask.TaskSnapshot>() {
                             @Override
                             public void onSuccess(UploadTask.TaskSnapshot taskSnapshot) {
+                                taskSnapshot.getStorage().getDownloadUrl().addOnSuccessListener(new OnSuccessListener<Uri>() {
+                                    @Override
+                                    public void onSuccess(Uri downloadUrl) {
 
-                                download_uri = taskSnapshot.getDownloadUrl();
+                                        download_uri = downloadUrl;
 
-                                postEntity.setTimeinmillis(System.currentTimeMillis() * (-1));
-                                postEntity.setDescription(et_description.getText().toString().trim());
+                                        postEntity.setTimeinmillis(System.currentTimeMillis() * (-1));
+                                        postEntity.setDescription(et_description.getText().toString().trim());
 
-                                if (name != null) {
-                                    postEntity.setUser_name(name);
-                                }else {
-                                    Toast.makeText(getApplicationContext(),"User Name Not Found",Toast.LENGTH_LONG).show();
-                                    finish();
-                                }
+                                        if (name != null) {
+                                            postEntity.setUser_name(name);
+                                        }else {
+                                            Toast.makeText(getApplicationContext(),"User Name Not Found",Toast.LENGTH_LONG).show();
+                                            finish();
+                                        }
 
-                                postEntity.setUser_pp(pp);
+                                        postEntity.setUser_pp(pp);
 
-                                String uid=FirebaseAuth.getInstance().getCurrentUser().getUid();
-                                if (uid!=null){
-                                    postEntity.setUid(uid);
-                                }else {
-                                    finish();
-                                    Toast.makeText(getApplicationContext(),"UID Not Found ",Toast.LENGTH_SHORT).show();
-                                }
+                                        String uid=FirebaseAuth.getInstance().getCurrentUser().getUid();
+                                        if (uid!=null){
+                                            postEntity.setUid(uid);
+                                        }else {
+                                            finish();
+                                            Toast.makeText(getApplicationContext(),"UID Not Found ",Toast.LENGTH_SHORT).show();
+                                        }
 
-                                if (post_id!=null){
-                                    postEntity.setPost_id(post_id);
-                                }else {
-                                    finish();
-                                }
+                                        if (post_id!=null){
+                                            postEntity.setPost_id(post_id);
+                                        }else {
+                                            finish();
+                                        }
 
-                                if(image_uri != null && download_uri != null) {
+                                        if(image_uri != null && download_uri != null) {
 
-                                    postEntity.setPost_uri(download_uri.toString());
-                                    postEntity.setPost_type(PostEntity.POST);
+                                            postEntity.setPost_uri(download_uri.toString());
+                                            postEntity.setPost_type(PostEntity.POST);
 
-                                }else {
-                                    postEntity.setPost_type(PostEntity.NOTICE);
-                                }
-
-
-                                FirebaseDatabase.getInstance().getReference(Constants.POSTS)
-                                        .child(post_id)
-                                        .setValue(postEntity);
-
-                                dialog.dismiss();
-
-                                Toast.makeText(getApplicationContext(),"Posted Successfully!",Toast.LENGTH_LONG).show();
-
-                                finish();
+                                        }else {
+                                            postEntity.setPost_type(PostEntity.NOTICE);
+                                        }
 
 
+                                        FirebaseDatabase.getInstance().getReference(Constants.POSTS)
+                                                .child(post_id)
+                                                .setValue(postEntity);
+
+                                        dialog.dismiss();
+
+                                        Toast.makeText(getApplicationContext(),"Posted Successfully!",Toast.LENGTH_LONG).show();
+
+                                        finish();
+
+
+                                    }
+                                });
                             }
                         }).addOnFailureListener(new OnFailureListener() {
                     @Override

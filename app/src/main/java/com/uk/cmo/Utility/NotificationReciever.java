@@ -1,17 +1,17 @@
 package com.uk.cmo.Utility;
 
 import android.content.Context;
+import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.support.v4.content.WakefulBroadcastReceiver;
 
 /**
  * Created by usman on 06-06-2018.
  */
 
-public class NotificationReciever extends WakefulBroadcastReceiver {
+public class NotificationReciever extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         playNotificationSound(context);

@@ -3,8 +3,8 @@ package com.uk.cmo.Activities;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.support.design.widget.FloatingActionButton;
-import android.support.v7.app.AppCompatActivity;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import androidx.appcompat.app.AppCompatActivity;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.AdapterView;
@@ -16,14 +16,19 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.theartofdev.edmodo.cropper.CropImage;
-import com.theartofdev.edmodo.cropper.CropImageView;
+import com.canhub.cropper.CropImage;
+import com.canhub.cropper.CropImageContract;
+import com.canhub.cropper.CropImageContractOptions;
+import com.canhub.cropper.CropImageOptions;
+import com.canhub.cropper.CropImageView;
 import com.uk.cmo.Model.Person;
 import com.uk.cmo.R;
 
 import static com.uk.cmo.Activities.ProfessionalDetailsActivity.person;
 
 public class AccountDetailsActivity extends AppCompatActivity implements CompoundButton.OnCheckedChangeListener {
+
+    private static final int CROP_IMAGE_REQUEST_CODE = 203;
 
     private EditText name,email,contact_num;
     private RadioButton married,unmarried;
@@ -79,10 +84,13 @@ public class AccountDetailsActivity extends AppCompatActivity implements Compoun
         profile_pic.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                CropImage.activity()
-                        .setAspectRatio(1,1)
-                        .setGuidelines(CropImageView.Guidelines.ON)
-                        .start(AccountDetailsActivity.this);
+                CropImageOptions cropOptions = new CropImageOptions();
+                cropOptions.fixAspectRatio = true;
+                cropOptions.aspectRatioX = 1;
+                cropOptions.aspectRatioY = 1;
+                cropOptions.guidelines = CropImageView.Guidelines.ON;
+                startActivityForResult(new CropImageContract().createIntent(AccountDetailsActivity.this,
+                        new CropImageContractOptions(null, cropOptions)), CROP_IMAGE_REQUEST_CODE);
             }
         });
 
@@ -139,10 +147,10 @@ public class AccountDetailsActivity extends AppCompatActivity implements Compoun
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == CropImage.CROP_IMAGE_ACTIVITY_REQUEST_CODE ) {
-            CropImage.ActivityResult result = CropImage.getActivityResult(data);
+        if (requestCode == CROP_IMAGE_REQUEST_CODE ) {
+            CropImageView.CropResult result = new CropImageContract().parseResult(resultCode, data);
             if (resultCode == RESULT_OK) {
-                Uri resultUri = result.getUri();
+                Uri resultUri = result.getUriContent();
                 profile_uri=resultUri;
                 profile_pic.setImageURI(resultUri);
             } else if (resultCode == CropImage.CROP_IMAGE_ACTIVITY_RESULT_ERROR_CODE) {
